@@ -50,8 +50,7 @@ class VibeNetPlugin(BeetsPlugin):
 
         net = load_model()
         
-        def worker(item) -> tuple[Item, dict]:
-            path = syspath(item.path)
+        def worker(item, path) -> tuple[Item, dict]:
             wf = load_audio(path, 16000)
             pred = net.predict([wf], 16000)[0]
             scores = pred.to_dict()
@@ -61,7 +60,7 @@ class VibeNetPlugin(BeetsPlugin):
         finished = 0
         
         with ThreadPoolExecutor(max_workers=threads) as ex:
-            futs = {ex.submit(worker, it): i for i, it in enumerate(items)}
+            futs = {ex.submit(worker, it, syspath(it.path)): i for i, it in enumerate(items)}
             for fut in as_completed(futs):
                 idx = futs[fut]
                 
@@ -134,4 +133,3 @@ class VibeNetPlugin(BeetsPlugin):
             self._log.warning("*******************************************")
             
         self._process_items(items, threads=opts.threads, dry_run=opts.dryrun, write_tags=opts.write, force=opts.force)
-        
